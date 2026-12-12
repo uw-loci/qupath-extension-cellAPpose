@@ -339,7 +339,7 @@ Surfacing it in the dialog is planned for v1.1. (The CP4 channel subset
 <summary><strong>7. Managing environments</strong></summary>
 
 CellAPpose builds and caches **two independent Appose environments**, one per
-Cellpose family, under `~/.local/share/appose/`:
+Cellpose family, by default under `~/.local/share/appose/`:
 
 - `cellappose-cp3` -- Cellpose 3
 - `cellappose-cp4` -- Cellpose-SAM (Cellpose 4)
@@ -348,6 +348,14 @@ Each builds **lazily on first use** of its family. They are separate because the
 two Cellpose majors have mutually exclusive PyPI constraints (`>=3,<4` vs
 `>=4,<5`) and cannot share one Python env. Running both families costs roughly 2x
 disk (PyTorch is duplicated) -- an accepted testbed tradeoff.
+
+**Where they go.** Nothing is downloaded until you have had the chance to choose a
+location: the Environments window has a **Location** row (Change... / Use default),
+and a Run with no environment first shows a "set up now?" window with the same row.
+On a shared facility computer or a quota-limited home folder, pick a data disk.
+With a chosen location, pixi's download cache goes in a `pixi-cache` folder beside
+the environments rather than in your home folder. The same setting is in
+`Edit > Preferences` as *Python environment location*.
 
 **`Extensions > CellAPpose > Manage Environments...`** is the control panel. For
 each family it shows a status tag (built / not built) and offers:
@@ -360,7 +368,7 @@ each family it shows a status tag (built / not built) and offers:
   run of that family will rebuild it.
 
 **To force a rebuild manually,** delete the env's `.pixi/` under
-`~/.local/share/appose/cellappose-cpN/`. The service content-hashes the bundled
+`cellappose-cpN/` in the environment location (`~/.local/share/appose/` by default). The service content-hashes the bundled
 pixi manifest and lockfile (`syncManifest()`), so a changed manifest or lock also
 triggers a rebuild automatically. Each env is installed with `pixi install
 --frozen` from a bundled `cpN.lock` that pins the exact versions, so a rebuild
@@ -385,9 +393,9 @@ log...`.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Run appears to hang on first use, nothing happens | The Appose env for the chosen family has not been built; the first Run silently triggers a multi-GB, multi-minute build | Build it first via `Manage Environments...` and wait for the ready tag; watch the Python Console for build progress. The Run dialog's amber `[!]` banner warns you when a Run will build. |
+| Run appears to hang on first use, nothing happens | The Appose env for the chosen family has not been built; after you confirm the "set up now?" window, the first Run starts a multi-GB, multi-minute build | Build it first via `Manage Environments...` and wait for the ready tag; watch the Python Console for build progress. The Run dialog's amber `[!]` banner warns you when a Run will build. |
 | "Environment not built" / env-missing on Run | The selected family's env (`cellappose-cp3` or `cellappose-cp4`) was never built; the other family's env does not satisfy this one | Build the matching family's env via `Manage Environments...`. Each family has its **own** env. |
-| Built CP4 but CP3 says "not built" (or vice versa) | The two families build separate envs lazily; building one does not build the other | Switch to the family you want and build it. Check `~/.local/share/appose/` for `cellappose-cp3` vs `cellappose-cp4`. |
+| Built CP4 but CP3 says "not built" (or vice versa) | The two families build separate envs lazily; building one does not build the other | Switch to the family you want and build it. Check the environment location (`~/.local/share/appose/` by default) for `cellappose-cp3` vs `cellappose-cp4`. |
 | Very slow first detection even after the env build | Cellpose is downloading model weights on first inference (network) | Wait it out once; weights cache under the Cellpose user dir and later runs are fast. Watch the Python Console for the download line. |
 | GPU not used / runs on CPU (slow) | No CUDA/MPS GPU detected, or a CPU-only PyTorch resolved into the env | Expected fallback, not an error. Confirm `torch.cuda.is_available()` in the Python Console; on NVIDIA verify drivers and that the GPU pixi variant resolved. Apple Silicon uses MPS. |
 | First task hangs forever **on Windows**, GPU idle | numpy imported after the Appose stdin reader thread started (Windows-only deadlock) | The `*_init.py` / `verify_env.py` pre-import numpy to avoid this; if you still hit it, file an issue -- it means an init script regressed. |

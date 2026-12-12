@@ -193,6 +193,7 @@ public final class ApposeCellposeService {
                 if (configuredDir != null) {
                     Files.createDirectories(configuredDir);
                     envBuilder.base(configuredDir.toFile());
+                    envBuilder.env(ApposeEnvLocation.pixiCacheEnv(configuredDir));
                     logger.info("Building the {} environment at the configured location: {}", family, configuredDir);
                 }
                 long buildStart = System.nanoTime();

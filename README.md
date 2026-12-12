@@ -48,8 +48,12 @@ metadata, or UI surfaces are being replaced.
 ## First-run environment build
 
 The first time you run a given Cellpose family, CellAPpose builds a Python
-(Appose / Pixi) environment under `~/.local/share/appose/`. This is a
-**multi-GB, multi-minute download** (PyTorch plus Cellpose).
+(Appose / Pixi) environment, by default under `~/.local/share/appose/`. This is a
+**multi-GB, multi-minute download** (PyTorch plus Cellpose). Before the first
+download, CellAPpose asks where to put it (Run shows a "set up now?" window, and
+`Manage Environments...` has a Location row), so on a shared or quota-limited
+computer you can choose a data disk. With a chosen location, pixi's download cache
+goes in a `pixi-cache` folder beside the environments instead of the home folder.
 
 There are **two environments**, because the two Cellpose majors cannot coexist in
 one Python env (`cellpose>=3,<4` for CP3 vs `cellpose>=4,<5` for CP4):
@@ -63,8 +67,8 @@ disk footprint** (PyTorch is the bulk and is duplicated) -- an accepted testbed
 tradeoff.
 
 - **Build it ahead of time** via `Extensions > CellAPpose > Manage
-  Environments...`. The Run dialog will otherwise build the environment silently
-  on the first Run, which makes that first run look like it is hanging.
+  Environments...`. Otherwise the first Run asks to set it up and then builds it,
+  which makes that first run look like it is hanging.
 - **GPU:** CUDA PyTorch is used on Linux/Windows when an NVIDIA GPU is present;
   Apple Silicon uses MPS; otherwise the run **falls back to CPU** (slower, not an
   error). The "Use GPU if available" option controls this.

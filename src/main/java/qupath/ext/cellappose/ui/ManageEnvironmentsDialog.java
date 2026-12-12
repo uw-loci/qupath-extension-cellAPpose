@@ -17,8 +17,10 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import qupath.ext.cellappose.CellAPposePrefs;
 import qupath.ext.cellappose.core.CellposeModelFamily;
 import qupath.ext.cellappose.service.ApposeCellposeService;
+import qupath.ext.cellappose.service.ApposeEnvLocation;
 import qupath.lib.gui.QuPathGUI;
 
 /**
@@ -49,6 +51,8 @@ public final class ManageEnvironmentsDialog {
     private final ProgressBar progressBar;
 
     private volatile boolean building = false;
+    private final javafx.beans.property.BooleanProperty buildingProperty =
+            new javafx.beans.property.SimpleBooleanProperty(false);
 
     private ManageEnvironmentsDialog(QuPathGUI qupath) {
         stage = new Stage();
@@ -64,6 +68,17 @@ public final class ManageEnvironmentsDialog {
                 + "you can also build them ahead of time here. Each download is several GB "
                 + "(PyTorch + Cellpose). Not recommended on metered connections.");
         intro.setWrapText(true);
+
+        Label locationHeader = new Label("Location (choose before the first build):");
+        javafx.scene.Node locationRow = ApposeEnvLocation.locationRow(
+                stage, CellAPposePrefs::getEnvBaseDir, CellAPposePrefs::setEnvBaseDir, this::refreshAll);
+        Label locationNote = new Label("On a shared or managed computer, choose a folder with space that is not "
+                + "cleared, such as a data disk. Changing it builds new environments; you are asked before "
+                + "old ones are removed.");
+        locationNote.setWrapText(true);
+        locationNote.setStyle("-fx-opacity: 0.75; -fx-font-size: 11px;");
+        VBox locationBox = new VBox(4, locationHeader, locationRow, locationNote);
+        locationBox.disableProperty().bind(buildingProperty);
 
         cp3Row = new FamilyRow(CellposeModelFamily.CP3);
         cp4Row = new FamilyRow(CellposeModelFamily.CP4);
@@ -85,6 +100,7 @@ public final class ManageEnvironmentsDialog {
                 12,
                 header,
                 intro,
+                locationBox,
                 cp3Row.container,
                 cp4Row.container,
                 new Label("Progress:"),
@@ -109,6 +125,7 @@ public final class ManageEnvironmentsDialog {
     }
 
     private void refreshAll() {
+        buildingProperty.set(building);
         cp3Row.refresh();
         cp4Row.refresh();
     }
@@ -118,6 +135,7 @@ public final class ManageEnvironmentsDialog {
         private final CellposeModelFamily family;
         private final VBox container;
         private final Label statusLabel;
+        private final Label location;
         private final Button buildButton;
         private final Button deleteButton;
 
@@ -128,7 +146,8 @@ public final class ManageEnvironmentsDialog {
             title.setFont(Font.font(null, FontWeight.BOLD, 12));
 
             statusLabel = new Label();
-            Label location = new Label("Location: " + ApposeCellposeService.getEnvironmentPath(family));
+            location = new Label();
+            location.setWrapText(true);
             location.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
 
             buildButton = new Button("Build");
@@ -151,6 +170,7 @@ public final class ManageEnvironmentsDialog {
         }
 
         void refresh() {
+            location.setText("Location: " + ApposeCellposeService.getEnvironmentPath(family));
             boolean built = ApposeCellposeService.isEnvironmentBuilt(family);
             ApposeCellposeService svc = ApposeCellposeService.getInstance();
             String err = svc.getInitError(family);

@@ -36,6 +36,7 @@ import qupath.ext.cellappose.core.CellposeBuilder;
 import qupath.ext.cellappose.core.CellposeModelFamily;
 import qupath.ext.cellappose.core.CellposeParameters;
 import qupath.ext.cellappose.service.ApposeCellposeService;
+import qupath.ext.cellappose.service.ApposeEnvLocation;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.gui.QuPathGUI;
 import qupath.lib.images.ImageData;
@@ -523,7 +524,7 @@ public final class CellAPposeCommand {
             }
         } else {
             envBanner.setText("[!] Environment '" + family.envName() + "' is not built. "
-                    + "It will be built on first Run (several GB download).");
+                    + "Run asks where to put it, then downloads it (several GB, once).");
             envBanner.setStyle("-fx-text-fill: " + COLOR_WILL_BUILD + ";");
             if (buildNowButton != null) {
                 buildNowButton.setVisible(true);
@@ -591,6 +592,20 @@ public final class CellAPposeCommand {
         if (parents.isEmpty()) {
             Dialogs.showErrorMessage("CellAPpose", "Nothing to run on. Select annotations or choose 'Whole image'.");
             return;
+        }
+        if (!ApposeCellposeService.isEnvironmentBuilt(family)) {
+            boolean setUp = ApposeEnvLocation.confirmFirstBuild(
+                    stage,
+                    CellAPposePrefs::getEnvBaseDir,
+                    CellAPposePrefs::setEnvBaseDir,
+                    "several GB of PyTorch and Cellpose packages",
+                    "Set up and run");
+            // The location may have changed, and an environment may already exist there.
+            updateEnvBanner();
+            if (!setUp) {
+                logger.info("First {} environment setup canceled; nothing was run", family);
+                return;
+            }
         }
         Cellpose2D detector = buildDetector(family);
 

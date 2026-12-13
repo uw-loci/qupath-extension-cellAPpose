@@ -209,11 +209,7 @@ public final class Cellpose2D {
             ApposeCellposeService service)
             throws IOException {
 
-        ImmutableDimension preferred = ImmutableDimension.getInstance(params.tileSize(), params.tileSize());
-        int maxDim = (int) Math.round(params.tileSize() * 1.5);
-        ImmutableDimension maxSize = ImmutableDimension.getInstance(maxDim, maxDim);
-
-        Collection<? extends ROI> tiles = RoiTools.computeTiledROIs(parentRoi, preferred, maxSize, true, overlap);
+        Collection<? extends ROI> tiles = tilesFor(parentRoi, params.tileSize(), overlap);
 
         // Track tile-of-origin so the merger only de-duplicates ACROSS tiles, never
         // within one tile (distinct touching cells must both survive).
@@ -241,21 +237,8 @@ public final class Cellpose2D {
     private List<ROI> runTile(
             ImageServer<BufferedImage> server, ROI tileRoi, double downsample, ApposeCellposeService service)
             throws IOException {
-        RegionRequest request = RegionRequest.createInstance(
-                server.getPath(),
-                downsample,
-                (int) Math.round(tileRoi.getBoundsX()),
-                (int) Math.round(tileRoi.getBoundsY()),
-                (int) Math.round(tileRoi.getBoundsWidth()),
-                (int) Math.round(tileRoi.getBoundsHeight()),
-                tileRoi.getImagePlane());
-
-        BufferedImage img;
-        try {
-            img = server.readRegion(request);
-        } catch (IOException e) {
-            throw new IOException("Failed to read tile region " + request, e);
-        }
+        RegionRequest request = tileRequest(server, tileRoi, downsample);
+        BufferedImage img = readTile(server, request);
         if (img == null) {
             return List.of();
         }
@@ -363,6 +346,50 @@ public final class Cellpose2D {
                     // shared memory will be GC'd eventually
                 }
             }
+        }
+    }
+
+    /**
+     * @param parentRoi parent object, full-resolution pixels
+     * @param tileSize  preferred tile size, full-resolution pixels
+     * @param overlap   tile overlap, full-resolution pixels
+     * @return the tiles covering the parent, each inside the parent's bounds
+     */
+    static Collection<? extends ROI> tilesFor(ROI parentRoi, int tileSize, int overlap) {
+        ImmutableDimension preferred = ImmutableDimension.getInstance(tileSize, tileSize);
+        int maxDim = (int) Math.round(tileSize * 1.5);
+        ImmutableDimension maxSize = ImmutableDimension.getInstance(maxDim, maxDim);
+        return RoiTools.computeTiledROIs(parentRoi, preferred, maxSize, true, overlap);
+    }
+
+    /**
+     * @param server     image the tile is read from
+     * @param tileRoi    tile, full-resolution pixels
+     * @param downsample read downsample
+     * @return the request covering the tile's bounds
+     */
+    static RegionRequest tileRequest(ImageServer<BufferedImage> server, ROI tileRoi, double downsample) {
+        return RegionRequest.createInstance(
+                server.getPath(),
+                downsample,
+                (int) Math.round(tileRoi.getBoundsX()),
+                (int) Math.round(tileRoi.getBoundsY()),
+                (int) Math.round(tileRoi.getBoundsWidth()),
+                (int) Math.round(tileRoi.getBoundsHeight()),
+                tileRoi.getImagePlane());
+    }
+
+    /**
+     * @param server  image to read from
+     * @param request tile region; any part outside the image reads as zeros
+     * @return the tile's pixels, or null if the server has none there
+     * @throws IOException if the read fails
+     */
+    static BufferedImage readTile(ImageServer<BufferedImage> server, RegionRequest request) throws IOException {
+        try {
+            return RegionReads.readRegionPadded(server, request);
+        } catch (IOException e) {
+            throw new IOException("Failed to read tile region " + request, e);
         }
     }
 

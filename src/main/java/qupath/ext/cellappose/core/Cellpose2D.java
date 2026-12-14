@@ -134,6 +134,7 @@ public final class Cellpose2D {
         // Load (and cache) the model for this configuration once.
         service.ensureModel(params.family(), params.modelCacheKey(), params.toInitInputs());
 
+        boolean replaceDetections = params.outputType() != CellposeParameters.OutputType.ANNOTATIONS;
         int totalCreated = 0;
         for (PathObject parent : parents) {
             ROI parentRoi = parent.getROI();
@@ -141,13 +142,19 @@ public final class Cellpose2D {
                 continue;
             }
             List<PathObject> created = detectInParent(server, parentRoi, downsample, overlap, service);
+            stampProvenance(created, runId, paramsHash, downsample);
+            int replaced = addToParent(parent, created, replaceDetections);
+            if (replaced > 0) {
+                logger.info(
+                        "CellAPpose: removed {} existing detection(s) in parent '{}' before adding the new ones",
+                        replaced,
+                        parent.getDisplayedName());
+            }
             if (created.isEmpty()) {
                 logger.warn("CellAPpose: no objects detected in parent '{}'", parent.getDisplayedName());
                 continue;
             }
             totalCreated += created.size();
-            stampProvenance(created, runId, paramsHash, downsample);
-            parent.addChildObjects(created);
             parent.setLocked(true);
         }
         hierarchy.fireHierarchyChangedEvent(this);
@@ -236,6 +243,54 @@ public final class Cellpose2D {
                 mergedRois.size());
 
         return buildObjects(mergedRois, parentRoi, server.getPixelCalibration());
+    }
+
+    /**
+     * Adds a run's objects under their parent. Fires no hierarchy event.
+     *
+     * @param parent            object the run was made in
+     * @param created           objects the run produced for it; may be empty
+     * @param replaceDetections true to first remove the parent's existing child detections
+     *                          (cells included); child annotations are always kept
+     * @return the number of existing detections removed
+     */
+    static int addToParent(PathObject parent, List<PathObject> created, boolean replaceDetections) {
+        int removed = 0;
+        if (replaceDetections) {
+            List<PathObject> existing = parent.getChildObjects().stream()
+                    .filter(PathObject::isDetection)
+                    .toList();
+            parent.removeChildObjects(existing);
+            removed = existing.size();
+        }
+        parent.addChildObjects(created);
+        return removed;
+    }
+
+    /**
+     * Finds an annotation that is exactly the whole image on the default plane.
+     *
+     * @param hierarchy the image's objects
+     * @param width     image width, full-resolution pixels
+     * @param height    image height, full-resolution pixels
+     * @return the first such annotation, or null if there is none
+     */
+    public static PathObject findWholeImageAnnotation(PathObjectHierarchy hierarchy, int width, int height) {
+        double area = (double) width * height;
+        for (PathObject annotation : hierarchy.getAnnotationObjects()) {
+            ROI roi = annotation.getROI();
+            if (roi != null
+                    && roi.getZ() == 0
+                    && roi.getT() == 0
+                    && roi.getBoundsX() == 0
+                    && roi.getBoundsY() == 0
+                    && roi.getBoundsWidth() == width
+                    && roi.getBoundsHeight() == height
+                    && Math.abs(roi.getArea() - area) < 0.5) {
+                return annotation;
+            }
+        }
+        return null;
     }
 
     private List<ROI> runTile(

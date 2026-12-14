@@ -721,11 +721,20 @@ public final class CellAPposeCommand {
      * detection and removed on failure (see {@link #onRun}) so a failed/cancelled run
      * never leaves an orphan annotation in the project (clinical M3).
      *
+     * An existing whole-image annotation is used instead of a new one.
+     *
      * @return the parents; {@code tempWholeImageParent} is set iff whole-image was chosen
+     *         and a new annotation was made for it
      */
     private List<PathObject> resolveParents() {
         if (wholeImageRadio.isSelected()) {
             var server = imageData.getServer();
+            PathObject existing = Cellpose2D.findWholeImageAnnotation(
+                    imageData.getHierarchy(), server.getWidth(), server.getHeight());
+            if (existing != null) {
+                tempWholeImageParent = null;
+                return List.of(existing);
+            }
             ROI roi =
                     ROIs.createRectangleROI(0, 0, server.getWidth(), server.getHeight(), ImagePlane.getDefaultPlane());
             PathObject whole = PathObjects.createAnnotationObject(roi);

@@ -211,6 +211,16 @@ a full-image rectangle annotation as the parent and runs inside it, so the same
 constrain-to-parent and hierarchy logic applies. The temporary full-image annotation
 is added just before detection and **removed automatically if the run fails or is
 interrupted**, so a failed run never leaves an orphan annotation in your project.
+If the image already has an annotation that is exactly the whole image (from an
+earlier whole-image run, or *Objects > Annotations > Create full image annotation*),
+that one is used as the parent instead of a new one.
+
+**Running again.** With **Detections** or **Cells** output, a run first removes the
+detections and cells already directly inside the parent, as QuPath's own cell
+detection does, so repeating a run after changing a setting replaces the earlier
+result instead of stacking a second set on it. This includes detections made there by
+other tools. Annotations inside the parent are never removed, so with **Annotations**
+output a repeated run adds a second set: delete the earlier annotations first.
 
 </details>
 

@@ -91,6 +91,10 @@ public final class Cellpose2D {
         ImageServer<BufferedImage> server = imageData.getServer();
         PathObjectHierarchy hierarchy = imageData.getHierarchy();
 
+        if (expandsCells()) {
+            // Refuse before any environment build or tile is run.
+            micronsToFullResolutionPixels(params.cellExpansion(), server.getPixelCalibration());
+        }
         double downsample = resolveDownsample(server);
         int overlap = params.effectiveTileOverlap();
         // One run id per detectObjects call; one params hash per configuration.
@@ -231,7 +235,7 @@ public final class Cellpose2D {
                 tileId,
                 mergedRois.size());
 
-        return buildObjects(mergedRois, parentRoi, downsample);
+        return buildObjects(mergedRois, parentRoi, server.getPixelCalibration());
     }
 
     private List<ROI> runTile(
@@ -450,14 +454,20 @@ public final class Cellpose2D {
                 suggested));
     }
 
-    private List<PathObject> buildObjects(List<ROI> rois, ROI parentRoi, double downsample) {
+    /**
+     * @param rois        segmented objects, full-resolution pixels
+     * @param parentRoi   parent object, full-resolution pixels
+     * @param calibration pixel calibration of the image
+     * @return the objects to add under the parent
+     */
+    List<PathObject> buildObjects(List<ROI> rois, ROI parentRoi, PixelCalibration calibration) {
         // Optional cell expansion (nucleus -> cell).
-        if (params.outputType() == CellposeParameters.OutputType.CELLS && params.cellExpansion() > 0) {
+        if (expandsCells()) {
             List<PathObject> nuclei = new ArrayList<>(rois.size());
             for (ROI roi : rois) {
                 nuclei.add(PathObjects.createDetectionObject(roi));
             }
-            double expansionPixels = params.cellExpansion() / Math.max(downsample, 1e-9);
+            double expansionPixels = micronsToFullResolutionPixels(params.cellExpansion(), calibration);
             List<PathObject> cells = CellTools.detectionsToCells(nuclei, expansionPixels, 1.0);
             if (params.constrainToParent()) {
                 List<PathObject> constrained = new ArrayList<>(cells.size());
@@ -486,6 +496,33 @@ public final class Cellpose2D {
             }
         }
         return objects;
+    }
+
+    /**
+     * @return true if this run makes cells by expanding each object
+     */
+    private boolean expandsCells() {
+        return params.outputType() == CellposeParameters.OutputType.CELLS && params.cellExpansion() > 0;
+    }
+
+    /**
+     * Converts a distance in um to full-resolution pixels of the image, the unit of ROI
+     * coordinates and of {@code CellTools.detectionsToCells}.
+     *
+     * @param distanceMicrons distance in um
+     * @param calibration     pixel calibration of the image
+     * @return the distance in full-resolution pixels
+     * @throws IllegalArgumentException if the image has no pixel size in um
+     */
+    static double micronsToFullResolutionPixels(double distanceMicrons, PixelCalibration calibration) {
+        if (calibration == null
+                || !calibration.hasPixelSizeMicrons()
+                || !(calibration.getAveragedPixelSizeMicrons() > 0)) {
+            throw new IllegalArgumentException("This image has no pixel size in um, so a cell expansion of "
+                    + distanceMicrons + " um cannot be converted to pixels. Set the pixel size of the image"
+                    + " (Image tab), or set Cell expansion to 0, or choose Detections as the output");
+        }
+        return distanceMicrons / calibration.getAveragedPixelSizeMicrons();
     }
 
     private static ROI constrain(ROI roi, ROI parentRoi) {

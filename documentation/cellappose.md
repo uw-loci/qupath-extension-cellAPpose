@@ -191,7 +191,8 @@ Cellpose label masks:
 - **Cells** -- `PathCellObject`s, where each Cellpose object becomes a nucleus and
   is expanded outward by the **Cell expansion (um)** distance to approximate a cell
   boundary (`CellTools.detectionsToCells`). The expansion in microns is converted
-  to pixels at the processing downsample before expansion. Use this when you want
+  to pixels with the image's own pixel size, so it does not depend on the processing
+  resolution; an image with no pixel size stops with a message instead of guessing one. Use this when you want
   paired nucleus + cell ROIs (e.g. for cytoplasmic intensity measurements). With
   Cell expansion = 0 there is nothing to expand, so pick a positive distance.
 - **Annotations** -- one `PathAnnotationObject` per segmented object, editable by

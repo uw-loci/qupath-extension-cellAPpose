@@ -389,7 +389,7 @@ public final class CellAPposeCommand {
         cellExpansionSpinner = doubleSpinner(0.0, 1000.0, CellAPposePrefs.DEFAULT_CELL_EXPANSION, 0.5);
         cellExpansionSpinner.setTooltip(
                 new Tooltip("Grow each object outward by this many um to approximate the cell boundary. "
-                        + "Set to 0 for no expansion."));
+                        + "Set to 0 for no expansion. Needs an image with a pixel size."));
         constrainCheck = new CheckBox("Constrain expanded cells to parent object");
         constrainCheck.setTooltip(
                 new Tooltip("Keep expanded cells inside their parent annotation; trim any part that spills outside."));

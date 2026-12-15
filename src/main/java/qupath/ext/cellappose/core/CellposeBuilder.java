@@ -57,6 +57,7 @@ public final class CellposeBuilder {
     private OutputType outputType = OutputType.DETECTIONS;
     private double cellExpansion = 0.0;
     private boolean constrainToParent = true;
+    private boolean replaceEarlierAnnotations = true;
 
     private boolean useGpu = true;
 
@@ -153,6 +154,19 @@ public final class CellposeBuilder {
         return this;
     }
 
+    /**
+     * With annotation output, whether a run first removes the annotations that earlier
+     * CellAPpose runs added under the same parent (default true). Hand-drawn annotations
+     * are never removed. Has no effect on detection or cell output.
+     *
+     * @param replaceEarlierAnnotations false to keep them and add the new ones beside them
+     * @return this builder
+     */
+    public CellposeBuilder replaceEarlierAnnotations(boolean replaceEarlierAnnotations) {
+        this.replaceEarlierAnnotations = replaceEarlierAnnotations;
+        return this;
+    }
+
     public CellposeBuilder useGpu(boolean useGpu) {
         this.useGpu = useGpu;
         return this;
@@ -199,6 +213,7 @@ public final class CellposeBuilder {
                 outputType,
                 cellExpansion,
                 constrainToParent,
+                replaceEarlierAnnotations,
                 useGpu);
         return new Cellpose2D(params);
     }

@@ -48,6 +48,9 @@ public final class Cellpose2D {
      */
     private static final int MAX_LABELS_PER_TILE = 65535;
 
+    /** Metadata key holding the id of the run that made an object. */
+    public static final String RUN_ID_KEY = "cellappose:run_id";
+
     private final CellposeParameters params;
 
     /** Set once the missing-{@code n_labels} warning has been logged, to keep it off the per-tile path. */
@@ -134,7 +137,6 @@ public final class Cellpose2D {
         // Load (and cache) the model for this configuration once.
         service.ensureModel(params.family(), params.modelCacheKey(), params.toInitInputs());
 
-        boolean replaceDetections = params.outputType() != CellposeParameters.OutputType.ANNOTATIONS;
         int totalCreated = 0;
         for (PathObject parent : parents) {
             ROI parentRoi = parent.getROI();
@@ -143,10 +145,10 @@ public final class Cellpose2D {
             }
             List<PathObject> created = detectInParent(server, parentRoi, downsample, overlap, service);
             stampProvenance(created, runId, paramsHash, downsample);
-            int replaced = addToParent(parent, created, replaceDetections);
+            int replaced = addToParent(parent, created, params.outputType(), params.replaceEarlierAnnotations());
             if (replaced > 0) {
                 logger.info(
-                        "CellAPpose: removed {} existing detection(s) in parent '{}' before adding the new ones",
+                        "CellAPpose: removed {} object(s) of earlier runs in parent '{}' before adding the new ones",
                         replaced,
                         parent.getDisplayedName());
             }
@@ -200,7 +202,7 @@ public final class Cellpose2D {
         String extVersion = qupath.lib.common.GeneralTools.getPackageVersion(Cellpose2D.class);
         for (PathObject obj : objects) {
             Map<String, String> meta = obj.getMetadata();
-            meta.put("cellappose:run_id", runId);
+            meta.put(RUN_ID_KEY, runId);
             meta.put("cellappose:params_hash", paramsHash);
             meta.put("cellappose:downsample", String.valueOf(downsample));
             meta.put("cellappose:extension_version", extVersion != null ? extVersion : "dev");
@@ -248,23 +250,47 @@ public final class Cellpose2D {
     /**
      * Adds a run's objects under their parent. Fires no hierarchy event.
      *
-     * @param parent            object the run was made in
-     * @param created           objects the run produced for it; may be empty
-     * @param replaceDetections true to first remove the parent's existing child detections
-     *                          (cells included); child annotations are always kept
-     * @return the number of existing detections removed
+     * <p>With detection or cell output the parent's existing child detections (cells included)
+     * are removed first. With annotation output only {@link #earlierRunAnnotations} are removed,
+     * and only when asked to.
+     *
+     * @param parent                    object the run was made in
+     * @param created                   objects the run produced for it; may be empty
+     * @param outputType                kind of object the run makes
+     * @param replaceEarlierAnnotations with annotation output, true to first remove the
+     *                                  annotations earlier runs added under the parent
+     * @return the number of existing objects removed
      */
-    static int addToParent(PathObject parent, List<PathObject> created, boolean replaceDetections) {
+    static int addToParent(
+            PathObject parent,
+            List<PathObject> created,
+            CellposeParameters.OutputType outputType,
+            boolean replaceEarlierAnnotations) {
         int removed = 0;
-        if (replaceDetections) {
+        if (outputType != CellposeParameters.OutputType.ANNOTATIONS) {
             List<PathObject> existing = parent.getChildObjects().stream()
                     .filter(PathObject::isDetection)
                     .toList();
             parent.removeChildObjects(existing);
             removed = existing.size();
+        } else if (replaceEarlierAnnotations) {
+            List<PathObject> existing = earlierRunAnnotations(parent);
+            parent.removeChildObjects(existing);
+            removed = existing.size();
         }
         parent.addChildObjects(created);
         return removed;
+    }
+
+    /**
+     * @param parent object a run is made in
+     * @return the annotations directly under the parent that a run added (they carry
+     *         {@link #RUN_ID_KEY}); never the parent itself or an annotation without the key
+     */
+    public static List<PathObject> earlierRunAnnotations(PathObject parent) {
+        return parent.getChildObjects().stream()
+                .filter(o -> o.isAnnotation() && o.getMetadata().containsKey(RUN_ID_KEY))
+                .toList();
     }
 
     /**

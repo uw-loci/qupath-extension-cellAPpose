@@ -4,11 +4,14 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -607,7 +610,22 @@ public final class CellAPposeCommand {
                 return;
             }
         }
-        Cellpose2D detector = buildDetector(family);
+        boolean replaceEarlierAnnotations = true;
+        if (annotationsRadio.isSelected()) {
+            int earlier = 0;
+            for (PathObject parent : parents) {
+                earlier += Cellpose2D.earlierRunAnnotations(parent).size();
+            }
+            if (earlier > 0) {
+                Optional<Boolean> choice = askAboutEarlierAnnotations(earlier, parents.size());
+                if (choice.isEmpty()) {
+                    logger.info("Run canceled at the earlier-annotations question; nothing was run");
+                    return;
+                }
+                replaceEarlierAnnotations = choice.get();
+            }
+        }
+        Cellpose2D detector = buildDetector(family, replaceEarlierAnnotations);
 
         final PathObject tempParent = tempWholeImageParent;
 
@@ -676,7 +694,44 @@ public final class CellAPposeCommand {
         t.start();
     }
 
-    private Cellpose2D buildDetector(CellposeModelFamily family) {
+    /**
+     * Asks what to do with annotations that earlier runs left under the chosen parents.
+     *
+     * @param earlier  number of such annotations
+     * @param nParents number of parent objects the run is made in
+     * @return true to replace them, false to keep them, empty if the user canceled
+     */
+    private Optional<Boolean> askAboutEarlierAnnotations(int earlier, int nParents) {
+        ButtonType replace = new ButtonType("Replace", ButtonBar.ButtonData.OK_DONE);
+        ButtonType keep = new ButtonType("Keep and add", ButtonBar.ButtonData.OTHER);
+        Optional<ButtonType> choice = Dialogs.builder()
+                .title("CellAPpose - Earlier annotations")
+                .owner(qupath.getStage())
+                .headerText(earlierAnnotationsQuestion(earlier, nParents))
+                .contentText("Replace removes them before the new ones are added. Keep and add leaves them, so"
+                        + " objects found by both runs are there twice. Annotations you drew are not touched"
+                        + " either way.")
+                .buttons(replace, keep, ButtonType.CANCEL)
+                .showAndWait();
+        if (choice.isEmpty() || choice.get() == ButtonType.CANCEL) {
+            return Optional.empty();
+        }
+        return Optional.of(choice.get() == replace);
+    }
+
+    /**
+     * @param earlier  number of annotations earlier runs left under the parents
+     * @param nParents number of parent objects the run is made in
+     * @return the question shown before a second annotation run
+     */
+    static String earlierAnnotationsQuestion(int earlier, int nParents) {
+        return (nParents == 1 ? "The parent object holds " : "The " + nParents + " parent objects hold ")
+                + earlier
+                + (earlier == 1 ? " annotation" : " annotations")
+                + " from an earlier CellAPpose run.";
+    }
+
+    private Cellpose2D buildDetector(CellposeModelFamily family, boolean replaceEarlierAnnotations) {
         CellposeBuilder b = Cellpose2D.builder(family)
                 .diameter(diameterSpinner.getValue())
                 .cellprobThreshold(cellprobSpinner.getValue())
@@ -690,6 +745,7 @@ public final class CellAPposeCommand {
                 // The checkbox is greyed out unless Cells is the output type, so do not let a
                 // stale ticked state leak into a Detections/Annotations run.
                 .constrainToParent(!constrainCheck.isDisable() && constrainCheck.isSelected())
+                .replaceEarlierAnnotations(replaceEarlierAnnotations)
                 .useGpu(gpuCheck.isSelected());
 
         if (family == CellposeModelFamily.CP3) {

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import qupath.ext.cellappose.core.CellposeParameters.OutputType;
 import qupath.lib.objects.PathObject;
 import qupath.lib.objects.PathObjects;
 import qupath.lib.objects.hierarchy.PathObjectHierarchy;
@@ -37,9 +38,10 @@ class RerunReplacesDetectionsTest {
         AtomicInteger events = new AtomicInteger();
         hierarchy.addListener(e -> events.incrementAndGet());
 
-        Cellpose2D.addToParent(parent, detections(3, false), true);
+        Cellpose2D.addToParent(parent, detections(3, false), OutputType.DETECTIONS, true);
         List<PathObject> second = detections(4, true);
-        assertThat(Cellpose2D.addToParent(parent, second, true)).isEqualTo(3);
+        assertThat(Cellpose2D.addToParent(parent, second, OutputType.CELLS, true))
+                .isEqualTo(3);
 
         assertThat(parent.getChildObjects().stream().filter(PathObject::isDetection))
                 .containsExactlyInAnyOrderElementsOf(second);
@@ -52,20 +54,70 @@ class RerunReplacesDetectionsTest {
     void aRunThatFindsNothingStillRemovesTheEarlierDetections() {
         PathObject parent = PathObjects.createAnnotationObject(
                 ROIs.createRectangleROI(0, 0, 500, 500, ImagePlane.getDefaultPlane()));
-        Cellpose2D.addToParent(parent, detections(3, false), true);
-        Cellpose2D.addToParent(parent, List.of(), true);
+        Cellpose2D.addToParent(parent, detections(3, false), OutputType.DETECTIONS, true);
+        Cellpose2D.addToParent(parent, List.of(), OutputType.DETECTIONS, true);
         assertThat(parent.getChildObjects()).isEmpty();
     }
 
-    @Test
-    void annotationOutputRemovesNothing() {
+    /** Annotations as a run adds them: tagged with a run id. */
+    private static List<PathObject> runAnnotations(int n, String runId) {
+        List<PathObject> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            PathObject a = PathObjects.createAnnotationObject(
+                    ROIs.createRectangleROI(10 + 20 * i, 40, 8, 8, ImagePlane.getDefaultPlane()));
+            a.getMetadata().put(Cellpose2D.RUN_ID_KEY, runId);
+            out.add(a);
+        }
+        return out;
+    }
+
+    private static PathObject parentWithADrawnAnnotationAndDetections(PathObject drawn) {
         PathObject parent = PathObjects.createAnnotationObject(
                 ROIs.createRectangleROI(0, 0, 500, 500, ImagePlane.getDefaultPlane()));
-        Cellpose2D.addToParent(parent, detections(3, false), true);
-        PathObject made =
-                PathObjects.createAnnotationObject(ROIs.createRectangleROI(5, 5, 8, 8, ImagePlane.getDefaultPlane()));
-        assertThat(Cellpose2D.addToParent(parent, List.of(made), false)).isZero();
-        assertThat(parent.getChildObjects()).hasSize(4);
+        parent.addChildObjects(List.of(drawn));
+        parent.addChildObjects(detections(2, false));
+        return parent;
+    }
+
+    @Test
+    void aSecondAnnotationRunReplacesOnlyTheAnnotationsOfEarlierRuns() {
+        PathObject drawn = PathObjects.createAnnotationObject(
+                ROIs.createRectangleROI(200, 200, 50, 50, ImagePlane.getDefaultPlane()));
+        PathObject parent = parentWithADrawnAnnotationAndDetections(drawn);
+        parent.getMetadata().put(Cellpose2D.RUN_ID_KEY, "parent-is-itself-a-cellpose-annotation");
+
+        Cellpose2D.addToParent(parent, runAnnotations(3, "run-1"), OutputType.ANNOTATIONS, true);
+        assertThat(Cellpose2D.earlierRunAnnotations(parent)).hasSize(3);
+        List<PathObject> second = runAnnotations(4, "run-2");
+        assertThat(Cellpose2D.addToParent(parent, second, OutputType.ANNOTATIONS, true))
+                .isEqualTo(3);
+
+        assertThat(parent.getChildObjects().stream().filter(PathObject::isAnnotation))
+                .containsExactlyInAnyOrderElementsOf(concat(second, drawn));
+        // Detections under the parent are not this run's business.
+        assertThat(parent.getChildObjects().stream().filter(PathObject::isDetection))
+                .hasSize(2);
+    }
+
+    @Test
+    void keepingEarlierAnnotationsStacksAsBefore() {
+        PathObject drawn = PathObjects.createAnnotationObject(
+                ROIs.createRectangleROI(200, 200, 50, 50, ImagePlane.getDefaultPlane()));
+        PathObject parent = parentWithADrawnAnnotationAndDetections(drawn);
+
+        Cellpose2D.addToParent(parent, runAnnotations(3, "run-1"), OutputType.ANNOTATIONS, false);
+        assertThat(Cellpose2D.addToParent(parent, runAnnotations(4, "run-2"), OutputType.ANNOTATIONS, false))
+                .isZero();
+        assertThat(parent.getChildObjects().stream().filter(PathObject::isAnnotation))
+                .hasSize(1 + 3 + 4);
+        assertThat(parent.getChildObjects().stream().filter(PathObject::isDetection))
+                .hasSize(2);
+    }
+
+    private static List<PathObject> concat(List<PathObject> list, PathObject one) {
+        List<PathObject> out = new ArrayList<>(list);
+        out.add(one);
+        return out;
     }
 
     @Test

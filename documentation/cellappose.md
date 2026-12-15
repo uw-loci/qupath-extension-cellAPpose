@@ -219,8 +219,16 @@ that one is used as the parent instead of a new one.
 detections and cells already directly inside the parent, as QuPath's own cell
 detection does, so repeating a run after changing a setting replaces the earlier
 result instead of stacking a second set on it. This includes detections made there by
-other tools. Annotations inside the parent are never removed, so with **Annotations**
-output a repeated run adds a second set: delete the earlier annotations first.
+other tools.
+
+With **Annotations** output, the dialog counts the annotations that earlier CellAPpose
+runs left directly inside the parent (they carry `cellappose:run_id`) and, if there are
+any, asks once before the run: **Replace** removes them before the new ones are added,
+**Keep and add** leaves them so both sets are there, **Cancel** runs nothing.
+Annotations you drew yourself are never removed, and neither is the parent. From a
+script nothing is asked: `replaceEarlierAnnotations(true)` is the default, so a batch
+run gives the same result each time it is repeated; pass `false` to keep the earlier
+set. The script recorded in the Workflow tab writes the choice you made in the dialog.
 
 </details>
 
@@ -321,7 +329,8 @@ nuclei)` (CP3), `channelsCP4(int n, Integer chan0, Integer chan1, Integer chan2)
 (CP4), `diameter(double)`, `cellprobThreshold(double)`, `flowThreshold(double)`,
 `minSize(int)`, `normalize(boolean)`, `tileSize(int)`, `tileOverlap(int)` (alias
 `setOverlap(int)`), `pixelSize(double)`, `cellExpansion(double um)`,
-`constrainToParent(boolean)`, `useGpu(boolean)`, `createDetections()`,
+`constrainToParent(boolean)`, `replaceEarlierAnnotations(boolean)` (Annotations
+output only, default `true`; see *Running again*), `useGpu(boolean)`, `createDetections()`,
 `createCells()`, `createAnnotations()`, `build()`.
 
 `detectObjects` adds the objects to the hierarchy itself and **returns the number

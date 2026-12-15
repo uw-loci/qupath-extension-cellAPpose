@@ -88,4 +88,24 @@ class CellposeParametersTest {
                 .parameters();
         assertThat(p.outputType()).isEqualTo(OutputType.ANNOTATIONS);
     }
+
+    @Test
+    void theRecordedScriptWritesTheEarlierAnnotationsChoiceAndScriptsDefaultToReplace() {
+        CellposeBuilder scripted = Cellpose2D.builder(CellposeModelFamily.CP4).createAnnotations();
+        assertThat(scripted.build().parameters().replaceEarlierAnnotations()).isTrue();
+        assertThat(scripted.build().parameters().toBuilderScript()).contains(".replaceEarlierAnnotations(true)");
+        assertThat(scripted.replaceEarlierAnnotations(false)
+                        .build()
+                        .parameters()
+                        .toBuilderScript())
+                .contains(".replaceEarlierAnnotations(false)");
+    }
+
+    @Test
+    void theEarlierAnnotationsChoiceDoesNotChangeTheParamsHash() {
+        CellposeBuilder b = Cellpose2D.builder(CellposeModelFamily.CP4).createAnnotations();
+        String replace = b.replaceEarlierAnnotations(true).build().parameters().paramsHash();
+        String keep = b.replaceEarlierAnnotations(false).build().parameters().paramsHash();
+        assertThat(keep).isEqualTo(replace);
+    }
 }

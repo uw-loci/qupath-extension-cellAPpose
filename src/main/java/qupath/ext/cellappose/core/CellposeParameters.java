@@ -56,6 +56,7 @@ public final class CellposeParameters {
     private final OutputType outputType;
     private final double cellExpansion; // um
     private final boolean constrainToParent;
+    private final boolean replaceEarlierAnnotations;
 
     // Compute
     private final boolean useGpu;
@@ -81,6 +82,7 @@ public final class CellposeParameters {
             OutputType outputType,
             double cellExpansion,
             boolean constrainToParent,
+            boolean replaceEarlierAnnotations,
             boolean useGpu) {
         this.family = family;
         this.modelName = modelName;
@@ -102,6 +104,7 @@ public final class CellposeParameters {
         this.outputType = outputType;
         this.cellExpansion = cellExpansion;
         this.constrainToParent = constrainToParent;
+        this.replaceEarlierAnnotations = replaceEarlierAnnotations;
         this.useGpu = useGpu;
     }
 
@@ -154,6 +157,14 @@ public final class CellposeParameters {
 
     public double cellExpansion() {
         return cellExpansion;
+    }
+
+    /**
+     * @return with annotation output, true if a run first removes the annotations earlier
+     *         runs added under the same parent
+     */
+    public boolean replaceEarlierAnnotations() {
+        return replaceEarlierAnnotations;
     }
 
     public boolean constrainToParent() {
@@ -450,6 +461,9 @@ public final class CellposeParameters {
         sb.append("        .pixelSize(").append(pixelSize).append(")\n");
         sb.append("        .cellExpansion(").append(cellExpansion).append(")\n");
         sb.append("        .constrainToParent(").append(constrainToParent).append(")\n");
+        sb.append("        .replaceEarlierAnnotations(")
+                .append(replaceEarlierAnnotations)
+                .append(")\n");
         sb.append("        .useGpu(").append(useGpu).append(")\n");
         switch (outputType) {
             case CELLS -> sb.append("        .createCells()\n");

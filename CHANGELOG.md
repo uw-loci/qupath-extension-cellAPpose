@@ -21,6 +21,9 @@ Changes to the CellAPpose extension that a user or a script can notice.
 
 ### Fixed
 
+- **An image with no pixel size** is still read at full resolution, but the run now says so: a
+  warning in the log, and from the dialog a notification, naming the processing resolution that
+  could not be applied. Before, nothing was said.
 - **Cell expansion** in um is converted with the image's pixel size, not the processing
   resolution; cells were too small whenever the two differed. An image with no pixel size now
   stops with a message when Cells output has an expansion above 0.

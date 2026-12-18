@@ -131,8 +131,10 @@ objects that straddle a tile boundary.
 your requested um/px by the image's calibrated pixel size and reads each tile at
 that downsample. The benefit is that the diameter stays meaningful regardless of
 the slide's native magnification -- Cellpose always sees the same physical scale.
-If the image has no pixel calibration, the downsample falls back to 1.0 (native
-pixels) and the diameter is then in native pixels. Pick a resolution near the scale
+If the image has no pixel size, the requested resolution cannot be applied: the image is
+read at full resolution, the diameter is then in image pixels, and a warning says so in the
+log and, from the dialog, in a notification when the run ends. Set the resolution to 0 to
+ask for full resolution on purpose. Pick a resolution near the scale
 Cellpose was trained on; 0.5 um/px (the default) is a reasonable starting point for
 most cell/nuclei work.
 

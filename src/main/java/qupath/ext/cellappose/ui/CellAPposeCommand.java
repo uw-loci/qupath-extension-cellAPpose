@@ -647,8 +647,12 @@ public final class CellAPposeCommand {
                         if (tempParent != null) {
                             imageData.getHierarchy().addObject(tempParent);
                         }
+                        final String resolutionWarning = detector.processingResolutionWarning(imageData.getServer());
                         final int nObjects = detector.detectObjects(imageData, parents);
                         Platform.runLater(() -> {
+                            if (resolutionWarning != null) {
+                                Dialogs.showWarningNotification("CellAPpose", resolutionWarning + ".");
+                            }
                             if (nObjects == 0) {
                                 // A run that found nothing is not a success -- say what to change.
                                 Dialogs.showWarningNotification(

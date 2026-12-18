@@ -619,17 +619,49 @@ public final class Cellpose2D {
     }
 
     /**
-     * Resolves the processing downsample from the requested pixel size against the
-     * image's calibration. Falls back to 1.0 when calibration is unknown.
+     * Says whether the requested processing resolution can be applied to an image.
+     *
+     * @param server the image
+     * @return null when it can (or full resolution was requested with 0); otherwise a sentence
+     *         for the user saying the image has no pixel size and is read at full resolution
      */
-    private double resolveDownsample(ImageServer<BufferedImage> server) {
-        PixelCalibration cal = server.getPixelCalibration();
-        if (cal != null && cal.hasPixelSizeMicrons() && params.pixelSize() > 0) {
-            double base = cal.getAveragedPixelSizeMicrons();
-            if (base > 0) {
-                return Math.max(1.0, params.pixelSize() / base);
-            }
+    public String processingResolutionWarning(ImageServer<BufferedImage> server) {
+        if (!(params.pixelSize() > 0) || imagePixelSizeUm(server) > 0) {
+            return null;
         }
+        return "This image has no pixel size in um, so the processing resolution of " + params.pixelSize()
+                + " um/px could not be applied: the image was read at full resolution and the diameter"
+                + " was taken in image pixels. Set the pixel size of the image (Image tab) to have it rescaled";
+    }
+
+    /**
+     * Resolves the processing downsample from the requested pixel size against the image's
+     * calibration. An image with no pixel size is read at full resolution, with a warning in the log.
+     *
+     * @param server the image
+     * @return the read downsample, never below 1
+     */
+    double resolveDownsample(ImageServer<BufferedImage> server) {
+        if (!(params.pixelSize() > 0)) {
+            return 1.0;
+        }
+        double imagePixelSizeUm = imagePixelSizeUm(server);
+        if (imagePixelSizeUm > 0) {
+            return Math.max(1.0, params.pixelSize() / imagePixelSizeUm);
+        }
+        logger.warn("CellAPpose: {}", processingResolutionWarning(server));
         return 1.0;
+    }
+
+    /**
+     * @param server the image
+     * @return the image's averaged pixel size in um, or NaN when it has none
+     */
+    private static double imagePixelSizeUm(ImageServer<BufferedImage> server) {
+        PixelCalibration cal = server.getPixelCalibration();
+        if (cal == null || !cal.hasPixelSizeMicrons()) {
+            return Double.NaN;
+        }
+        return cal.getAveragedPixelSizeMicrons();
     }
 }

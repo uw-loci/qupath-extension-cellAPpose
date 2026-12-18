@@ -251,15 +251,32 @@ public final class ManageEnvironmentsDialog {
         if (!confirm) {
             return;
         }
-        try {
-            ApposeCellposeService svc = ApposeCellposeService.getInstance();
-            svc.deleteEnvironment(row.family);
-            progressLabel.setText("Deleted " + row.family.envName());
-        } catch (Exception e) {
-            logger.error("Failed to delete env {}", row.family, e);
-            qupath.fx.dialogs.Dialogs.showErrorMessage(
-                    "CellAPpose Environments - Error", "Failed to delete environment: " + e.getMessage());
-        }
+        // Several GB to remove, behind the service's lock: off the JavaFX thread, with the
+        // rows shown busy (as during a build) until it ends.
+        building = true;
+        progressBar.setVisible(true);
+        progressBar.setProgress(-1);
+        progressLabel.setText("Deleting " + row.family.envName() + "...");
         refreshAll();
+        BackgroundJob.start(
+                "CellAPpose-EnvDelete-" + row.family.name(),
+                logger,
+                () -> {
+                    ApposeCellposeService.getInstance().deleteEnvironment(row.family);
+                    return qupath.ext.cellappose.model.JobOutcome.ok();
+                },
+                ended -> {
+                    building = false;
+                    progressBar.setVisible(false);
+                    progressBar.setProgress(0);
+                    if (ended.isOk()) {
+                        progressLabel.setText("Deleted " + row.family.envName());
+                    } else {
+                        progressLabel.setText("Could not delete " + row.family.envName() + ".");
+                        qupath.fx.dialogs.Dialogs.showErrorMessage(
+                                "CellAPpose Environments - Error", "Failed to delete environment: " + ended.reason());
+                    }
+                    refreshAll();
+                });
     }
 }

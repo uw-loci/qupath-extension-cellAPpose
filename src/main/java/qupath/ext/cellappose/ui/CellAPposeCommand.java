@@ -102,7 +102,7 @@ public final class CellAPposeCommand {
 
     private Spinner<Integer> tileSizeSpinner;
     private Spinner<Integer> tileOverlapSpinner;
-    private Spinner<Double> pixelSizeSpinner;
+    private Spinner<Double> pixelSizeUmSpinner;
 
     private ToggleGroup outputGroup = new ToggleGroup();
     private RadioButton detectionsRadio;
@@ -343,8 +343,8 @@ public final class CellAPposeCommand {
         tileOverlapSpinner.setTooltip(
                 new Tooltip("Pixels of overlap between neighboring tiles so objects on tile edges are not split. "
                         + "About 2x the diameter works well."));
-        pixelSizeSpinner = doubleSpinner(0.0, 100.0, CellAPposePreferences.DEFAULT_PIXEL_SIZE, 0.05);
-        pixelSizeSpinner.setTooltip(
+        pixelSizeUmSpinner = doubleSpinner(0.0, 100.0, CellAPposePreferences.DEFAULT_PIXEL_SIZE_UM, 0.05);
+        pixelSizeUmSpinner.setTooltip(
                 new Tooltip("Physical resolution in um per pixel used for segmentation. Coarser values run faster; "
                         + "finer values resolve smaller objects."));
 
@@ -370,7 +370,7 @@ public final class CellAPposeCommand {
 
         grid.addRow(0, new Label("Tile size (px):"), tileSizeSpinner);
         grid.addRow(1, new Label("Tile overlap (px):"), tileOverlapSpinner);
-        grid.addRow(2, new Label("Processing resolution (um/px):"), pixelSizeSpinner);
+        grid.addRow(2, new Label("Processing resolution (um/px):"), pixelSizeUmSpinner);
 
         TitledPane pane = new TitledPane("Tiling and resolution", grid);
         pane.setExpanded(false);
@@ -481,9 +481,9 @@ public final class CellAPposeCommand {
         tileOverlapSpinner
                 .getValueFactory()
                 .setValue(CellAPposePreferences.tileOverlapProperty().get());
-        pixelSizeSpinner
+        pixelSizeUmSpinner
                 .getValueFactory()
-                .setValue(CellAPposePreferences.pixelSizeProperty().get());
+                .setValue(CellAPposePreferences.pixelSizeUmProperty().get());
         String out = CellAPposePreferences.outputTypeProperty().get();
         if ("CELLS".equals(out)) {
             cellsRadio.setSelected(true);
@@ -747,7 +747,7 @@ public final class CellAPposeCommand {
                 .normalize(normalizeCheck.isSelected())
                 .tileSize(tileSizeSpinner.getValue())
                 .tileOverlap(tileOverlapSpinner.getValue())
-                .pixelSize(pixelSizeSpinner.getValue())
+                .pixelSize(pixelSizeUmSpinner.getValue())
                 .cellExpansion(cellExpansionSpinner.getValue())
                 // The checkbox is greyed out unless Cells is the output type, so do not let a
                 // stale ticked state leak into a Detections/Annotations run.
@@ -933,7 +933,7 @@ public final class CellAPposeCommand {
         CellAPposePreferences.normalizeProperty().set(normalizeCheck.isSelected());
         CellAPposePreferences.tileSizeProperty().set(tileSizeSpinner.getValue());
         CellAPposePreferences.tileOverlapProperty().set(tileOverlapSpinner.getValue());
-        CellAPposePreferences.pixelSizeProperty().set(pixelSizeSpinner.getValue());
+        CellAPposePreferences.pixelSizeUmProperty().set(pixelSizeUmSpinner.getValue());
         String out = cellsRadio.isSelected() ? "CELLS" : (annotationsRadio.isSelected() ? "ANNOTATIONS" : "DETECTIONS");
         CellAPposePreferences.outputTypeProperty().set(out);
         CellAPposePreferences.cellExpansionProperty().set(cellExpansionSpinner.getValue());

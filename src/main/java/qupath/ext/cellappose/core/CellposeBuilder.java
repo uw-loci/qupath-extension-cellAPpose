@@ -52,7 +52,7 @@ public final class CellposeBuilder {
 
     private int tileSize = 1024;
     private int tileOverlap = 60;
-    private double pixelSize = 0.5;
+    private double pixelSizeUm = 0.5;
 
     private OutputType outputType = OutputType.DETECTIONS;
     private double cellExpansion = 0.0;
@@ -138,8 +138,8 @@ public final class CellposeBuilder {
     }
 
     /** Processing resolution in micrometres per pixel. */
-    public CellposeBuilder pixelSize(double pixelSize) {
-        this.pixelSize = pixelSize;
+    public CellposeBuilder pixelSize(double pixelSizeUm) {
+        this.pixelSizeUm = pixelSizeUm;
         return this;
     }
 
@@ -209,7 +209,7 @@ public final class CellposeBuilder {
                 normalize,
                 tileSize,
                 tileOverlap,
-                pixelSize,
+                pixelSizeUm,
                 outputType,
                 cellExpansion,
                 constrainToParent,

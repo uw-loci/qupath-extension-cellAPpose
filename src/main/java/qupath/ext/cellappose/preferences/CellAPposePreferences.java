@@ -57,7 +57,7 @@ public final class CellAPposePreferences {
     public static final boolean DEFAULT_NORMALIZE = true;
     public static final int DEFAULT_TILE_SIZE = 1024;
     public static final int DEFAULT_TILE_OVERLAP = 60;
-    public static final double DEFAULT_PIXEL_SIZE = 0.5;
+    public static final double DEFAULT_PIXEL_SIZE_UM = 0.5;
     public static final String DEFAULT_OUTPUT_TYPE = "DETECTIONS";
     public static final double DEFAULT_CELL_EXPANSION = 0.0;
     public static final boolean DEFAULT_CONSTRAIN_TO_PARENT = true;
@@ -72,7 +72,7 @@ public final class CellAPposePreferences {
     private static BooleanProperty normalize;
     private static IntegerProperty tileSize;
     private static IntegerProperty tileOverlap;
-    private static DoubleProperty pixelSize;
+    private static DoubleProperty pixelSizeUm;
     private static StringProperty outputType;
     private static DoubleProperty cellExpansion;
     private static BooleanProperty constrainToParent;
@@ -110,7 +110,7 @@ public final class CellAPposePreferences {
         normalize = PathPrefs.createPersistentPreference(PREFIX + "normalize", DEFAULT_NORMALIZE);
         tileSize = PathPrefs.createPersistentPreference(PREFIX + "tileSize", DEFAULT_TILE_SIZE);
         tileOverlap = PathPrefs.createPersistentPreference(PREFIX + "tileOverlap", DEFAULT_TILE_OVERLAP);
-        pixelSize = PathPrefs.createPersistentPreference(PREFIX + "pixelSize", DEFAULT_PIXEL_SIZE);
+        pixelSizeUm = PathPrefs.createPersistentPreference(PREFIX + "pixelSize", DEFAULT_PIXEL_SIZE_UM);
         outputType = PathPrefs.createPersistentPreference(PREFIX + "outputType", DEFAULT_OUTPUT_TYPE);
         cellExpansion = PathPrefs.createPersistentPreference(PREFIX + "cellExpansion", DEFAULT_CELL_EXPANSION);
         constrainToParent =
@@ -162,8 +162,8 @@ public final class CellAPposePreferences {
         return tileOverlap;
     }
 
-    public static DoubleProperty pixelSizeProperty() {
-        return pixelSize;
+    public static DoubleProperty pixelSizeUmProperty() {
+        return pixelSizeUm;
     }
 
     public static StringProperty outputTypeProperty() {

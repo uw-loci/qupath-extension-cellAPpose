@@ -50,7 +50,7 @@ public final class CellposeParameters {
     // Tiling / resolution
     private final int tileSize;
     private final int tileOverlap; // pixels
-    private final double pixelSize; // um/px processing resolution
+    private final double pixelSizeUm; // um/px processing resolution
 
     // Output
     private final OutputType outputType;
@@ -78,7 +78,7 @@ public final class CellposeParameters {
             boolean normalize,
             int tileSize,
             int tileOverlap,
-            double pixelSize,
+            double pixelSizeUm,
             OutputType outputType,
             double cellExpansion,
             boolean constrainToParent,
@@ -100,7 +100,7 @@ public final class CellposeParameters {
         this.normalize = normalize;
         this.tileSize = tileSize;
         this.tileOverlap = tileOverlap;
-        this.pixelSize = pixelSize;
+        this.pixelSizeUm = pixelSizeUm;
         this.outputType = outputType;
         this.cellExpansion = cellExpansion;
         this.constrainToParent = constrainToParent;
@@ -147,8 +147,8 @@ public final class CellposeParameters {
         return tileOverlap;
     }
 
-    public double pixelSize() {
-        return pixelSize;
+    public double pixelSizeUm() {
+        return pixelSizeUm;
     }
 
     public OutputType outputType() {
@@ -390,7 +390,7 @@ public final class CellposeParameters {
         m.put("cellappose:min_size", String.valueOf(minSize));
         m.put("cellappose:tile_size", String.valueOf(tileSize));
         m.put("cellappose:tile_overlap", String.valueOf(effectiveTileOverlap()));
-        m.put("cellappose:pixel_size_um", String.valueOf(pixelSize));
+        m.put("cellappose:pixel_size_um", String.valueOf(pixelSizeUm));
         m.put("cellappose:cell_expansion_um", String.valueOf(cellExpansion));
         m.put("cellappose:output_type", outputType.name());
         m.put("cellappose:use_gpu", String.valueOf(useGpu));
@@ -458,7 +458,7 @@ public final class CellposeParameters {
         sb.append("        .normalize(").append(normalize).append(")\n");
         sb.append("        .tileSize(").append(tileSize).append(")\n");
         sb.append("        .tileOverlap(").append(tileOverlap).append(")\n");
-        sb.append("        .pixelSize(").append(pixelSize).append(")\n");
+        sb.append("        .pixelSize(").append(pixelSizeUm).append(")\n");
         sb.append("        .cellExpansion(").append(cellExpansion).append(")\n");
         sb.append("        .constrainToParent(").append(constrainToParent).append(")\n");
         sb.append("        .replaceEarlierAnnotations(")

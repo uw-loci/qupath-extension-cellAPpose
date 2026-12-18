@@ -55,10 +55,8 @@ class CellExpansionTest {
 
     @Test
     void micronsAreDividedByTheImagePixelSize() {
-        assertThat(Cellpose2D.micronsToFullResolutionPixels(5.0, calibrated(0.25)))
-                .isEqualTo(20.0);
-        assertThat(Cellpose2D.micronsToFullResolutionPixels(5.0, calibrated(0.5)))
-                .isEqualTo(10.0);
+        assertThat(Cellpose2D.umToFullResolutionPx(5.0, calibrated(0.25))).isEqualTo(20.0);
+        assertThat(Cellpose2D.umToFullResolutionPx(5.0, calibrated(0.5))).isEqualTo(10.0);
     }
 
     @Test

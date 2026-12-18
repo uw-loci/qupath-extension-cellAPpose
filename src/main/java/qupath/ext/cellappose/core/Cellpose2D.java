@@ -96,7 +96,7 @@ public final class Cellpose2D {
 
         if (expandsCells()) {
             // Refuse before any environment build or tile is run.
-            micronsToFullResolutionPixels(params.cellExpansion(), server.getPixelCalibration());
+            umToFullResolutionPx(params.cellExpansion(), server.getPixelCalibration());
         }
         double downsample = resolveDownsample(server);
         int overlap = params.effectiveTileOverlap();
@@ -170,7 +170,7 @@ public final class Cellpose2D {
                             + " pixel size ({} um/px).",
                     parents.size(),
                     params.diameter(),
-                    params.pixelSize());
+                    params.pixelSizeUm());
         } else {
             logger.info(
                     "CellAPpose: detection created {} objects across {} parent object(s)",
@@ -548,7 +548,7 @@ public final class Cellpose2D {
             for (ROI roi : rois) {
                 nuclei.add(PathObjects.createDetectionObject(roi));
             }
-            double expansionPixels = micronsToFullResolutionPixels(params.cellExpansion(), calibration);
+            double expansionPixels = umToFullResolutionPx(params.cellExpansion(), calibration);
             List<PathObject> cells = CellTools.detectionsToCells(nuclei, expansionPixels, 1.0);
             if (params.constrainToParent()) {
                 List<PathObject> constrained = new ArrayList<>(cells.size());
@@ -590,20 +590,20 @@ public final class Cellpose2D {
      * Converts a distance in um to full-resolution pixels of the image, the unit of ROI
      * coordinates and of {@code CellTools.detectionsToCells}.
      *
-     * @param distanceMicrons distance in um
+     * @param distanceUm distance in um
      * @param calibration     pixel calibration of the image
      * @return the distance in full-resolution pixels
      * @throws IllegalArgumentException if the image has no pixel size in um
      */
-    static double micronsToFullResolutionPixels(double distanceMicrons, PixelCalibration calibration) {
+    static double umToFullResolutionPx(double distanceUm, PixelCalibration calibration) {
         if (calibration == null
                 || !calibration.hasPixelSizeMicrons()
                 || !(calibration.getAveragedPixelSizeMicrons() > 0)) {
             throw new IllegalArgumentException("This image has no pixel size in um, so a cell expansion of "
-                    + distanceMicrons + " um cannot be converted to pixels. Set the pixel size of the image"
+                    + distanceUm + " um cannot be converted to pixels. Set the pixel size of the image"
                     + " (Image tab), or set Cell expansion to 0, or choose Detections as the output");
         }
-        return distanceMicrons / calibration.getAveragedPixelSizeMicrons();
+        return distanceUm / calibration.getAveragedPixelSizeMicrons();
     }
 
     private static ROI constrain(ROI roi, ROI parentRoi) {
@@ -626,10 +626,10 @@ public final class Cellpose2D {
      *         for the user saying the image has no pixel size and is read at full resolution
      */
     public String processingResolutionWarning(ImageServer<BufferedImage> server) {
-        if (!(params.pixelSize() > 0) || imagePixelSizeUm(server) > 0) {
+        if (!(params.pixelSizeUm() > 0) || imagePixelSizeUm(server) > 0) {
             return null;
         }
-        return "This image has no pixel size in um, so the processing resolution of " + params.pixelSize()
+        return "This image has no pixel size in um, so the processing resolution of " + params.pixelSizeUm()
                 + " um/px could not be applied: the image was read at full resolution and the diameter"
                 + " was taken in image pixels. Set the pixel size of the image (Image tab) to have it rescaled";
     }
@@ -642,12 +642,12 @@ public final class Cellpose2D {
      * @return the read downsample, never below 1
      */
     double resolveDownsample(ImageServer<BufferedImage> server) {
-        if (!(params.pixelSize() > 0)) {
+        if (!(params.pixelSizeUm() > 0)) {
             return 1.0;
         }
         double imagePixelSizeUm = imagePixelSizeUm(server);
         if (imagePixelSizeUm > 0) {
-            return Math.max(1.0, params.pixelSize() / imagePixelSizeUm);
+            return Math.max(1.0, params.pixelSizeUm() / imagePixelSizeUm);
         }
         logger.warn("CellAPpose: {}", processingResolutionWarning(server));
         return 1.0;

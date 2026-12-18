@@ -1,4 +1,4 @@
-package qupath.ext.cellappose;
+package qupath.ext.cellappose.preferences;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -22,7 +22,7 @@ import qupath.lib.gui.prefs.PathPrefs;
  * <p>Pattern source: {@code qupath-extension-confusion-matrix/.../CMPreferences.java}
  * via fiber-analysis's {@code FiberAnalysisPreferences}.
  */
-public final class CellAPposePrefs {
+public final class CellAPposePreferences {
 
     // ==================== Python environment ====================
     //
@@ -44,7 +44,7 @@ public final class CellAPposePrefs {
     private static javafx.beans.property.StringProperty envLastBuiltCp4;
     private static boolean paneInstalled = false;
 
-    private static final Logger logger = LoggerFactory.getLogger(CellAPposePrefs.class);
+    private static final Logger logger = LoggerFactory.getLogger(CellAPposePreferences.class);
     private static final String PREFIX = "cellappose.";
 
     // Defaults (wip_ui_design.md section 7)
@@ -89,7 +89,7 @@ public final class CellAPposePrefs {
 
     private static boolean installed = false;
 
-    private CellAPposePrefs() {}
+    private CellAPposePreferences() {}
 
     /** Installs persistent preferences. Idempotent. */
     public static synchronized void installPreferences() {

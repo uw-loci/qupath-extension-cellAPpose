@@ -33,11 +33,11 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import qupath.ext.cellappose.CellAPposePrefs;
 import qupath.ext.cellappose.core.Cellpose2D;
 import qupath.ext.cellappose.core.CellposeBuilder;
 import qupath.ext.cellappose.core.CellposeModelFamily;
 import qupath.ext.cellappose.core.CellposeParameters;
+import qupath.ext.cellappose.preferences.CellAPposePreferences;
 import qupath.ext.cellappose.service.ApposeCellposeService;
 import qupath.ext.cellappose.service.ApposeEnvLocation;
 import qupath.fx.dialogs.Dialogs;
@@ -170,7 +170,7 @@ public final class CellAPposeCommand {
             Dialogs.showErrorMessage("CellAPpose", "Open an image to run Cellpose.");
             return;
         }
-        CellAPposePrefs.installPreferences();
+        CellAPposePreferences.installPreferences();
         new CellAPposeCommand(qupath, imageData).stage.show();
     }
 
@@ -303,17 +303,17 @@ public final class CellAPposeCommand {
         grid.setHgap(8);
         grid.setVgap(6);
 
-        diameterSpinner = doubleSpinner(0, 1000, CellAPposePrefs.DEFAULT_DIAMETER, 1);
+        diameterSpinner = doubleSpinner(0, 1000, CellAPposePreferences.DEFAULT_DIAMETER, 1);
         diameterSpinner.setTooltip(
                 new Tooltip("Expected object diameter in pixels. Set to 0 to let Cellpose estimate it automatically."));
-        cellprobSpinner = doubleSpinner(-6.0, 6.0, CellAPposePrefs.DEFAULT_CELLPROB, 0.1);
+        cellprobSpinner = doubleSpinner(-6.0, 6.0, CellAPposePreferences.DEFAULT_CELLPROB, 0.1);
         cellprobSpinner.setTooltip(
                 new Tooltip("Detection sensitivity from -6.0 to 6.0. Lower values find more (and smaller) objects; "
                         + "higher values are stricter."));
-        flowSpinner = doubleSpinner(0.0, 1.0, CellAPposePrefs.DEFAULT_FLOW, 0.05);
+        flowSpinner = doubleSpinner(0.0, 1.0, CellAPposePreferences.DEFAULT_FLOW, 0.05);
         flowSpinner.setTooltip(new Tooltip(
                 "Maximum allowed flow error from 0.0 to 1.0. Lower values reject more poorly-shaped objects."));
-        minSizeSpinner = intSpinner(0, 100000, CellAPposePrefs.DEFAULT_MIN_SIZE, 1);
+        minSizeSpinner = intSpinner(0, 100000, CellAPposePreferences.DEFAULT_MIN_SIZE, 1);
         minSizeSpinner.setTooltip(new Tooltip("Discard detected objects smaller than this many pixels."));
         normalizeCheck = new CheckBox("Normalize image intensities (per-tile 1-99 percentile)");
         normalizeCheck.setTooltip(new Tooltip(
@@ -336,14 +336,14 @@ public final class CellAPposeCommand {
         grid.setHgap(8);
         grid.setVgap(6);
 
-        tileSizeSpinner = intSpinner(64, 8192, CellAPposePrefs.DEFAULT_TILE_SIZE, 64);
+        tileSizeSpinner = intSpinner(64, 8192, CellAPposePreferences.DEFAULT_TILE_SIZE, 64);
         tileSizeSpinner.setTooltip(
                 new Tooltip("Size in pixels of each square tile sent to Cellpose. Larger tiles use more memory."));
-        tileOverlapSpinner = intSpinner(0, 4096, CellAPposePrefs.DEFAULT_TILE_OVERLAP, 2);
+        tileOverlapSpinner = intSpinner(0, 4096, CellAPposePreferences.DEFAULT_TILE_OVERLAP, 2);
         tileOverlapSpinner.setTooltip(
                 new Tooltip("Pixels of overlap between neighboring tiles so objects on tile edges are not split. "
                         + "About 2x the diameter works well."));
-        pixelSizeSpinner = doubleSpinner(0.0, 100.0, CellAPposePrefs.DEFAULT_PIXEL_SIZE, 0.05);
+        pixelSizeSpinner = doubleSpinner(0.0, 100.0, CellAPposePreferences.DEFAULT_PIXEL_SIZE, 0.05);
         pixelSizeSpinner.setTooltip(
                 new Tooltip("Physical resolution in um per pixel used for segmentation. Coarser values run faster; "
                         + "finer values resolve smaller objects."));
@@ -389,7 +389,7 @@ public final class CellAPposeCommand {
         annotationsRadio.setToggleGroup(outputGroup);
         annotationsRadio.setTooltip(new Tooltip("Create annotation objects you can edit by hand afterward."));
 
-        cellExpansionSpinner = doubleSpinner(0.0, 1000.0, CellAPposePrefs.DEFAULT_CELL_EXPANSION, 0.5);
+        cellExpansionSpinner = doubleSpinner(0.0, 1000.0, CellAPposePreferences.DEFAULT_CELL_EXPANSION, 0.5);
         cellExpansionSpinner.setTooltip(
                 new Tooltip("Grow each object outward by this many um to approximate the cell boundary. "
                         + "Set to 0 for no expansion. Needs an image with a pixel size."));
@@ -456,33 +456,35 @@ public final class CellAPposeCommand {
     private void loadDefaults() {
         if (CellposeModelFamily.CP4
                 .name()
-                .equals(CellAPposePrefs.familyProperty().get())) {
+                .equals(CellAPposePreferences.familyProperty().get())) {
             cp4Radio.setSelected(true);
         } else {
             cp3Radio.setSelected(true);
         }
-        builtinModelCombo.setValue(CellAPposePrefs.builtinModelProperty().get());
+        builtinModelCombo.setValue(CellAPposePreferences.builtinModelProperty().get());
         diameterSpinner
                 .getValueFactory()
-                .setValue(CellAPposePrefs.diameterProperty().get());
+                .setValue(CellAPposePreferences.diameterProperty().get());
         cellprobSpinner
                 .getValueFactory()
-                .setValue(CellAPposePrefs.cellprobProperty().get());
-        flowSpinner.getValueFactory().setValue(CellAPposePrefs.flowProperty().get());
+                .setValue(CellAPposePreferences.cellprobProperty().get());
+        flowSpinner
+                .getValueFactory()
+                .setValue(CellAPposePreferences.flowProperty().get());
         minSizeSpinner
                 .getValueFactory()
-                .setValue(CellAPposePrefs.minSizeProperty().get());
-        normalizeCheck.setSelected(CellAPposePrefs.normalizeProperty().get());
+                .setValue(CellAPposePreferences.minSizeProperty().get());
+        normalizeCheck.setSelected(CellAPposePreferences.normalizeProperty().get());
         tileSizeSpinner
                 .getValueFactory()
-                .setValue(CellAPposePrefs.tileSizeProperty().get());
+                .setValue(CellAPposePreferences.tileSizeProperty().get());
         tileOverlapSpinner
                 .getValueFactory()
-                .setValue(CellAPposePrefs.tileOverlapProperty().get());
+                .setValue(CellAPposePreferences.tileOverlapProperty().get());
         pixelSizeSpinner
                 .getValueFactory()
-                .setValue(CellAPposePrefs.pixelSizeProperty().get());
-        String out = CellAPposePrefs.outputTypeProperty().get();
+                .setValue(CellAPposePreferences.pixelSizeProperty().get());
+        String out = CellAPposePreferences.outputTypeProperty().get();
         if ("CELLS".equals(out)) {
             cellsRadio.setSelected(true);
         } else if ("ANNOTATIONS".equals(out)) {
@@ -492,9 +494,10 @@ public final class CellAPposeCommand {
         }
         cellExpansionSpinner
                 .getValueFactory()
-                .setValue(CellAPposePrefs.cellExpansionProperty().get());
-        constrainCheck.setSelected(CellAPposePrefs.constrainToParentProperty().get());
-        gpuCheck.setSelected(CellAPposePrefs.useGpuProperty().get());
+                .setValue(CellAPposePreferences.cellExpansionProperty().get());
+        constrainCheck.setSelected(
+                CellAPposePreferences.constrainToParentProperty().get());
+        gpuCheck.setSelected(CellAPposePreferences.useGpuProperty().get());
 
         // Run-on default: selected if any selected, else whole image.
         boolean hasSelected = !selectedAnnotations().isEmpty();
@@ -599,8 +602,8 @@ public final class CellAPposeCommand {
         if (!ApposeCellposeService.isEnvironmentBuilt(family)) {
             boolean setUp = ApposeEnvLocation.confirmFirstBuild(
                     stage,
-                    CellAPposePrefs::getEnvBaseDir,
-                    CellAPposePrefs::setEnvBaseDir,
+                    CellAPposePreferences::getEnvBaseDir,
+                    CellAPposePreferences::setEnvBaseDir,
                     "several GB of PyTorch and Cellpose packages",
                     "Set up and run");
             // The location may have changed, and an environment may already exist there.
@@ -847,19 +850,27 @@ public final class CellAPposeCommand {
         // Restore the previous channel choices only if this image's channel list matches the one
         // they were saved against; otherwise fall back to sensible defaults.
         if (channelSignature(nCh, channelNames)
-                .equals(CellAPposePrefs.channelSignatureProperty().get())) {
+                .equals(CellAPposePreferences.channelSignatureProperty().get())) {
             setComboOrDefault(
-                    cellChannelCombo, CellAPposePrefs.cp3CellChannelProperty().get(), firstChannel);
+                    cellChannelCombo,
+                    CellAPposePreferences.cp3CellChannelProperty().get(),
+                    firstChannel);
             setComboOrDefault(
                     nucleiChannelCombo,
-                    CellAPposePrefs.cp3NucleiChannelProperty().get(),
+                    CellAPposePreferences.cp3NucleiChannelProperty().get(),
                     "None");
             setComboOrDefault(
-                    cp4Channel1Combo, CellAPposePrefs.cp4Channel1Property().get(), firstChannel);
+                    cp4Channel1Combo,
+                    CellAPposePreferences.cp4Channel1Property().get(),
+                    firstChannel);
             setComboOrDefault(
-                    cp4Channel2Combo, CellAPposePrefs.cp4Channel2Property().get(), "None");
+                    cp4Channel2Combo,
+                    CellAPposePreferences.cp4Channel2Property().get(),
+                    "None");
             setComboOrDefault(
-                    cp4Channel3Combo, CellAPposePrefs.cp4Channel3Property().get(), "None");
+                    cp4Channel3Combo,
+                    CellAPposePreferences.cp4Channel3Property().get(),
+                    "None");
         } else {
             cellChannelCombo.setValue(firstChannel); // CP3 cell = first channel
             nucleiChannelCombo.setValue("None");
@@ -913,21 +924,21 @@ public final class CellAPposeCommand {
     }
 
     private void savePrefs() {
-        CellAPposePrefs.familyProperty().set(currentFamily().name());
-        CellAPposePrefs.builtinModelProperty().set(builtinModelCombo.getValue());
-        CellAPposePrefs.diameterProperty().set(diameterSpinner.getValue());
-        CellAPposePrefs.cellprobProperty().set(cellprobSpinner.getValue());
-        CellAPposePrefs.flowProperty().set(flowSpinner.getValue());
-        CellAPposePrefs.minSizeProperty().set(minSizeSpinner.getValue());
-        CellAPposePrefs.normalizeProperty().set(normalizeCheck.isSelected());
-        CellAPposePrefs.tileSizeProperty().set(tileSizeSpinner.getValue());
-        CellAPposePrefs.tileOverlapProperty().set(tileOverlapSpinner.getValue());
-        CellAPposePrefs.pixelSizeProperty().set(pixelSizeSpinner.getValue());
+        CellAPposePreferences.familyProperty().set(currentFamily().name());
+        CellAPposePreferences.builtinModelProperty().set(builtinModelCombo.getValue());
+        CellAPposePreferences.diameterProperty().set(diameterSpinner.getValue());
+        CellAPposePreferences.cellprobProperty().set(cellprobSpinner.getValue());
+        CellAPposePreferences.flowProperty().set(flowSpinner.getValue());
+        CellAPposePreferences.minSizeProperty().set(minSizeSpinner.getValue());
+        CellAPposePreferences.normalizeProperty().set(normalizeCheck.isSelected());
+        CellAPposePreferences.tileSizeProperty().set(tileSizeSpinner.getValue());
+        CellAPposePreferences.tileOverlapProperty().set(tileOverlapSpinner.getValue());
+        CellAPposePreferences.pixelSizeProperty().set(pixelSizeSpinner.getValue());
         String out = cellsRadio.isSelected() ? "CELLS" : (annotationsRadio.isSelected() ? "ANNOTATIONS" : "DETECTIONS");
-        CellAPposePrefs.outputTypeProperty().set(out);
-        CellAPposePrefs.cellExpansionProperty().set(cellExpansionSpinner.getValue());
-        CellAPposePrefs.constrainToParentProperty().set(constrainCheck.isSelected());
-        CellAPposePrefs.useGpuProperty().set(gpuCheck.isSelected());
+        CellAPposePreferences.outputTypeProperty().set(out);
+        CellAPposePreferences.cellExpansionProperty().set(cellExpansionSpinner.getValue());
+        CellAPposePreferences.constrainToParentProperty().set(constrainCheck.isSelected());
+        CellAPposePreferences.useGpuProperty().set(gpuCheck.isSelected());
 
         // Channel selections + the signature of the image they were chosen against, so they can be
         // restored next time IF the next image has the same channel list.
@@ -938,12 +949,12 @@ public final class CellAPposeCommand {
             ImageChannel ch = server.getMetadata().getChannel(i);
             channelNames.add(ch != null && ch.getName() != null ? ch.getName() : "Channel " + (i + 1));
         }
-        CellAPposePrefs.channelSignatureProperty().set(channelSignature(nCh, channelNames));
-        CellAPposePrefs.cp3CellChannelProperty().set(cellChannelCombo.getValue());
-        CellAPposePrefs.cp3NucleiChannelProperty().set(nucleiChannelCombo.getValue());
-        CellAPposePrefs.cp4Channel1Property().set(cp4Channel1Combo.getValue());
-        CellAPposePrefs.cp4Channel2Property().set(cp4Channel2Combo.getValue());
-        CellAPposePrefs.cp4Channel3Property().set(cp4Channel3Combo.getValue());
+        CellAPposePreferences.channelSignatureProperty().set(channelSignature(nCh, channelNames));
+        CellAPposePreferences.cp3CellChannelProperty().set(cellChannelCombo.getValue());
+        CellAPposePreferences.cp3NucleiChannelProperty().set(nucleiChannelCombo.getValue());
+        CellAPposePreferences.cp4Channel1Property().set(cp4Channel1Combo.getValue());
+        CellAPposePreferences.cp4Channel2Property().set(cp4Channel2Combo.getValue());
+        CellAPposePreferences.cp4Channel3Property().set(cp4Channel3Combo.getValue());
     }
 
     private static Spinner<Double> doubleSpinner(double min, double max, double init, double step) {

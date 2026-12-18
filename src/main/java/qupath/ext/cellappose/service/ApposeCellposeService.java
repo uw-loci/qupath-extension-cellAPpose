@@ -110,12 +110,12 @@ public final class ApposeCellposeService {
      */
     /** The variant the user selected (CPU unless they chose otherwise). */
     private static ComputeVariant variant() {
-        return ComputeVariant.fromId(qupath.ext.cellappose.CellAPposePrefs.getEnvVariant());
+        return ComputeVariant.fromId(qupath.ext.cellappose.preferences.CellAPposePreferences.getEnvVariant());
     }
 
     public static Path getEnvironmentPath(CellposeModelFamily family) {
         return ApposeEnvLocation.resolve(
-                qupath.ext.cellappose.CellAPposePrefs.getEnvBaseDir(), family.envName(variant()));
+                qupath.ext.cellappose.preferences.CellAPposePreferences.getEnvBaseDir(), family.envName(variant()));
     }
 
     /**
@@ -575,7 +575,7 @@ public final class ApposeCellposeService {
      * and built locations cannot drift apart.
      */
     private static Path configuredEnvDir(CellposeModelFamily family) {
-        String base = qupath.ext.cellappose.CellAPposePrefs.getEnvBaseDir();
+        String base = qupath.ext.cellappose.preferences.CellAPposePreferences.getEnvBaseDir();
         if (base == null || base.isBlank()) {
             return null;
         }
@@ -591,8 +591,8 @@ public final class ApposeCellposeService {
      */
     private void offerPreviousEnvCleanup(CellposeModelFamily family) {
         final Path current = getEnvironmentPath(family);
-        final String previous = qupath.ext.cellappose.CellAPposePrefs.getEnvLastBuiltDir(family);
-        qupath.ext.cellappose.CellAPposePrefs.setEnvLastBuiltDir(family, current.toString());
+        final String previous = qupath.ext.cellappose.preferences.CellAPposePreferences.getEnvLastBuiltDir(family);
+        qupath.ext.cellappose.preferences.CellAPposePreferences.setEnvLastBuiltDir(family, current.toString());
         if (previous == null || previous.isBlank() || previous.equals(current.toString())) {
             return;
         }

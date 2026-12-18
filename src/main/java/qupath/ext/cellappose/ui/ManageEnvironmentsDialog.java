@@ -17,8 +17,8 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import qupath.ext.cellappose.CellAPposePrefs;
 import qupath.ext.cellappose.core.CellposeModelFamily;
+import qupath.ext.cellappose.preferences.CellAPposePreferences;
 import qupath.ext.cellappose.service.ApposeCellposeService;
 import qupath.ext.cellappose.service.ApposeEnvLocation;
 import qupath.lib.gui.QuPathGUI;
@@ -71,7 +71,7 @@ public final class ManageEnvironmentsDialog {
 
         Label locationHeader = new Label("Location (choose before the first build):");
         javafx.scene.Node locationRow = ApposeEnvLocation.locationRow(
-                stage, CellAPposePrefs::getEnvBaseDir, CellAPposePrefs::setEnvBaseDir, this::refreshAll);
+                stage, CellAPposePreferences::getEnvBaseDir, CellAPposePreferences::setEnvBaseDir, this::refreshAll);
         Label locationNote = new Label("On a shared or managed computer, choose a folder with space that is not "
                 + "cleared, such as a data disk. Changing it builds new environments; you are asked before "
                 + "old ones are removed.");

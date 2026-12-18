@@ -6,6 +6,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import qupath.ext.cellappose.preferences.CellAPposePreferences;
 import qupath.ext.cellappose.ui.CellAPposeCommand;
 import qupath.ext.cellappose.ui.ManageEnvironmentsDialog;
 import qupath.ext.cellappose.ui.PythonConsoleWindow;
@@ -68,8 +69,8 @@ public class CellAPposeExtension implements QuPathExtension, GitHubProject {
         String extVersion = GeneralTools.getPackageVersion(CellAPposeExtension.class);
         logger.info("Installing CellAPpose extension v{}", extVersion != null ? extVersion : "dev");
 
-        CellAPposePrefs.installPreferences();
-        CellAPposePrefs.installPreferencePane(qupath);
+        CellAPposePreferences.installPreferences();
+        CellAPposePreferences.installPreferencePane(qupath);
 
         Menu extensionsMenu = qupath.getMenu("Extensions", true);
         Menu cellMenu = new Menu(EXTENSION_NAME);

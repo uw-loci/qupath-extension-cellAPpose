@@ -239,7 +239,7 @@ synthetic 18-channel image: CP4 1-channel -> 25 detections, CP4 2-channel -> 43,
 channel or None. `comboChannelIndex0Based` maps a selection to a 0-based source index for
 `channelsCP4(...)`. (CP3 keeps its 1-based cell/nuclei combos.)
 
-**Channel persistence.** `CellAPposePrefs` gained a `channelSignature` (nCh + joined channel names)
+**Channel persistence.** `CellAPposePreferences` gained a `channelSignature` (nCh + joined channel names)
 plus the CP3 cell/nuclei and CP4 channel-1/2/3 selections (by display name). On dialog open, the
 channel choices are restored only when the current image's signature matches the saved one;
 otherwise defaults apply. All other settings already persisted via prefs.

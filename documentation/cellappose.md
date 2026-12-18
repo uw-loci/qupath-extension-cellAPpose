@@ -84,7 +84,7 @@ built-in-model dropdown and the cell/nuclei channel selectors; CP4 shows a Chann
 <summary><strong>3. Parameters explained</strong></summary>
 
 Every Run-dialog control, in dialog order, with the **real defaults** from
-`CellAPposePrefs`. The dialog persists these between sessions (saved on Run).
+`CellAPposePreferences`. The dialog persists these between sessions (saved on Run).
 
 | Control | Section | Default | Range / units | What it does |
 |---|---|---|---|---|

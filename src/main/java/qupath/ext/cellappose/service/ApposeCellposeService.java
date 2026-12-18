@@ -590,22 +590,9 @@ public final class ApposeCellposeService {
      * one. Off the init thread, and a no-op without a UI.
      */
     private void offerPreviousEnvCleanup(CellposeModelFamily family) {
-        final Path current = getEnvironmentPath(family);
-        final String previous = qupath.ext.cellappose.preferences.CellAPposePreferences.getEnvLastBuiltDir(family);
-        qupath.ext.cellappose.preferences.CellAPposePreferences.setEnvLastBuiltDir(family, current.toString());
-        if (previous == null || previous.isBlank() || previous.equals(current.toString())) {
-            return;
-        }
-        try {
-            javafx.application.Platform.runLater(() -> {
-                try {
-                    ApposeEnvLocation.promptCleanup(Path.of(previous), current);
-                } catch (Exception e) {
-                    logger.warn("Previous-environment cleanup prompt failed: {}", e.getMessage());
-                }
-            });
-        } catch (IllegalStateException e) {
-            logger.info("Previous {} environment at {} left in place (no UI available)", family, previous);
-        }
+        ApposeEnvLocation.offerPreviousCleanup(
+                getEnvironmentPath(family),
+                () -> qupath.ext.cellappose.preferences.CellAPposePreferences.getEnvLastBuiltDir(family),
+                dir -> qupath.ext.cellappose.preferences.CellAPposePreferences.setEnvLastBuiltDir(family, dir));
     }
 }

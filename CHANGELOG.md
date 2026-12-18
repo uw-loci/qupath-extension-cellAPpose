@@ -14,6 +14,10 @@ Changes to the CellAPpose extension that a user or a script can notice.
 
 ### Changed
 
+- The Cellpose worker now exits when QuPath is force-killed (it had no check and kept its memory
+  and GPU until ended by hand). It checks the QuPath process every second and writes
+  `CELLAPPOSE WORKER EXIT: host process N is gone` as its last line. Not yet checked on Windows
+  with a force-killed QuPath.
 - With **Annotations** output, the dialog asks before a run when the parent already holds
   annotations from an earlier run: Replace, Keep and add, or Cancel. The question gives the
   count. The script recorded in the Workflow tab writes the choice out as

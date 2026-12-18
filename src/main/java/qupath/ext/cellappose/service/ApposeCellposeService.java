@@ -435,7 +435,7 @@ public final class ApposeCellposeService {
         h.pythonService = ApposeGpu.forWorker(h.environment).python();
         wireConsole(h);
         String cpUtils = loadScript("cp_utils.py");
-        h.pythonService.init("import numpy\n" + cpUtils);
+        h.pythonService.init(ApposeHostWatcher.withHostWatcher("import numpy\n" + cpUtils, "CellAPpose"));
     }
 
     /**
